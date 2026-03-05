@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CV Matching System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --blue: #1a56e8;
+    --blue-dark: #0f2d8a;
+    --blue-light: #e8f0fe;
+    --green: #0f9b6e;
+    --green-light: #e6f7f2;
+    --red: #e03030;
+    --red-light: #fdeaea;
+    --orange: #e07b00;
+    --orange-light: #fff3e0;
+    --gray-50: #f8f9fc;
+    --gray-100: #f0f2f8;
+    --gray-200: #e2e6f0;
+    --gray-400: #9aa3b8;
+    --gray-600: #5a6380;
+    --gray-900: #0f1624;
+    --shadow: 0 2px 12px rgba(15,37,87,0.08);
+    --shadow-lg: 0 8px 32px rgba(15,37,87,0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--gray-50); color: var(--gray-900); min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 100%);
+    padding: 18px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 24px rgba(15,37,87,0.35);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-title { color: #fff; font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+  .header-sub { color: rgba(255,255,255,0.6); font-size: 11px; margin-top: 2px; font-family: 'DM Mono', monospace; }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+  .pill { background: rgba(255,255,255,0.15); border-radius: 20px; padding: 6px 16px; color: #fff; font-size: 13px; font-weight: 700; }
+
+  /* API KEY BAR */
+  .api-bar {
+    background: #fff; border-bottom: 2px solid var(--gray-200);
+    padding: 10px 32px; display: flex; align-items: center; gap: 12;
+  }
+  .api-bar label { font-size: 12px; font-weight: 700; color: var(--gray-600); white-space: nowrap; margin-right: 10px; }
+  .api-input {
+    flex: 1; padding: 8px 14px; border: 1.5px solid var(--gray-200); border-radius: 8px;
+    font-family: 'DM Mono', monospace; font-size: 12px; color: var(--gray-900); outline: none;
+    transition: border-color .2s;
+  }
+  .api-input:focus { border-color: var(--blue); }
+  .api-save {
+    background: var(--blue); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 18px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .api-status { font-size: 12px; font-weight: 600; }
+
+  /* TABS */
+  .tabs { background: #fff; border-bottom: 2px solid var(--gray-200); padding: 0 32px; display: flex; }
+  .tab-btn {
+    background: none; border: none; border-bottom: 3px solid transparent;
+    color: var(--gray-400); font-weight: 600; font-size: 14px;
+    padding: 14px 22px; cursor: pointer; transition: all .15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab-btn.active { border-bottom-color: var(--blue); color: var(--blue); font-weight: 700; }
+  .tab-count { background: var(--blue); color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 11px; margin-left: 6px; }
+
+  /* MAIN */
+  .main { padding: 28px 32px; max-width: 1200px; margin: 0 auto; }
+  .tab-pane { display: none; } .tab-pane.active { display: block; }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2.5px dashed var(--gray-200); border-radius: 16px; padding: 36px;
+    text-align: center; cursor: pointer; background: #fff; margin-bottom: 20px;
+    transition: all .2s; position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--blue); background: var(--blue-light); }
+  .upload-zone .icon { font-size: 44px; margin-bottom: 10px; }
+  .upload-zone h3 { font-size: 16px; font-weight: 700; color: var(--gray-900); margin-bottom: 4px; }
+  .upload-zone p { color: var(--gray-400); font-size: 13px; }
+  .upload-zone input[type=file] { display: none; }
+  .btn-upload { background: var(--blue); color: #fff; border: none; border-radius: 8px; padding: 10px 24px; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 14px; font-family: 'DM Sans', sans-serif; }
+
+  /* PROGRESS */
+  .progress-panel {
+    background: #fff; border: 1.5px solid var(--gray-200); border-radius: 16px;
+    padding: 24px; margin-bottom: 20px;
+  }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .progress-title { font-weight: 700; font-size: 16px; }
+  .progress-controls { display: flex; gap: 8px; }
+  .btn-pause { background: var(--orange-light); color: var(--orange); border: 1.5px solid #fcd34d; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-weight: 600; font-size: 13px; font-family: 'DM Sans', sans-serif; }
+  .btn-cancel { background: var(--red-light); color: var(--red); border: 1.5px solid #fca5a5; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-weight: 600; font-size: 13px; font-family: 'DM Sans', sans-serif; }
+  .progress-bar-wrap { background: var(--gray-200); border-radius: 99px; height: 10px; overflow: hidden; margin-bottom: 10px; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--blue-dark), var(--blue)); border-radius: 99px; transition: width 0.4s; }
+  .progress-stats { display: flex; gap: 20px; font-size: 13px; margin-bottom: 14px; }
+  .stat-done { color: var(--green); font-weight: 700; }
+  .stat-fail { color: var(--red); font-weight: 700; }
+  .stat-remain { color: var(--gray-400); }
+  .stat-pct { color: var(--blue); font-weight: 700; margin-left: auto; }
+  .file-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .file-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; font-size: 12px;
+  }
+  .file-item.done { background: var(--green-light); }
+  .file-item.error { background: var(--red-light); }
+  .file-item.processing { background: var(--blue-light); }
+  .file-item.pending { background: var(--gray-100); color: var(--gray-400); }
+  .file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* POOL CONTROLS */
+  .pool-controls { display: flex; gap: 10px; margin-bottom: 16px; }
+  .search-input {
+    flex: 1; padding: 10px 16px; border: 1.5px solid var(--gray-200); border-radius: 10px;
+    font-size: 14px; outline: none; font-family: 'DM Sans', sans-serif;
+    transition: border-color .2s;
+  }
+  .search-input:focus { border-color: var(--blue); }
+  .btn-danger { background: var(--red-light); color: var(--red); border: 1.5px solid #fca5a5; border-radius: 10px; padding: 10px 18px; cursor: pointer; font-weight: 600; font-size: 13px; font-family: 'DM Sans', sans-serif; }
+  .btn-secondary { background: var(--blue-light); color: var(--blue); border: 1.5px solid #bfdbfe; border-radius: 10px; padding: 10px 18px; cursor: pointer; font-weight: 600; font-size: 13px; font-family: 'DM Sans', sans-serif; }
+  .pool-meta { font-size: 12px; color: var(--gray-400); margin-bottom: 14px; }
+
+  /* CV CARDS */
+  .cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .cv-card {
+    background: #fff; border: 1.5px solid var(--gray-200); border-radius: 14px;
+    padding: 18px; box-shadow: var(--shadow); transition: box-shadow .2s;
+  }
+  .cv-card:hover { box-shadow: var(--shadow-lg); }
+  .cv-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .cv-name { font-weight: 700; font-size: 14px; }
+  .cv-file { color: var(--gray-400); font-size: 10px; margin-top: 2px; font-family: 'DM Mono', monospace; }
+  .btn-remove { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 16px; padding: 0; }
+  .cv-summary { color: var(--gray-600); font-size: 12px; margin-bottom: 10px; line-height: 1.5; }
+  .skill-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .skill-tag { background: var(--blue-light); color: var(--blue); border-radius: 5px; padding: 2px 8px; font-size: 10px; font-weight: 600; }
+  .skill-more { color: var(--gray-400); font-size: 10px; align-self: center; }
+  .cv-exp { color: var(--gray-400); font-size: 11px; }
+
+  /* MATCHING TAB */
+  .matching-grid { display: grid; grid-template-columns: 1fr 340px; gap: 24px; }
+  .project-label { display: block; font-weight: 700; color: var(--gray-900); margin-bottom: 10px; font-size: 15px; }
+  .project-textarea {
+    width: 100%; padding: 16px; border: 1.5px solid var(--gray-200); border-radius: 12px;
+    font-size: 14px; line-height: 1.6; resize: vertical; outline: none;
+    font-family: 'DM Sans', sans-serif; color: var(--gray-900);
+    transition: border-color .2s; min-height: 300px;
+  }
+  .project-textarea:focus { border-color: var(--blue); }
+  .sidebar { display: flex; flex-direction: column; gap: 14px; }
+  .calc-card { background: #fff; border: 1.5px solid var(--gray-200); border-radius: 16px; padding: 20px; }
+  .calc-title { font-weight: 700; font-size: 14px; margin-bottom: 16px; }
+  .calc-row { margin-bottom: 14px; }
+  .calc-label { font-size: 12px; font-weight: 600; color: var(--gray-600); display: block; margin-bottom: 6px; }
+  .range-row { display: flex; align-items: center; gap: 8px; }
+  .range-row input[type=range] { flex: 1; accent-color: var(--blue); }
+  .num-input { width: 70px; padding: 6px 8px; border: 1.5px solid var(--gray-200); border-radius: 8px; font-weight: 700; text-align: center; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; }
+  .price-row { display: flex; gap: 10px; padding-top: 12px; border-top: 1px solid var(--gray-100); }
+  .price-box { flex: 1; border-radius: 10px; padding: 10px 14px; text-align: center; }
+  .price-box.tech { background: var(--blue-light); border: 1.5px solid #bfdbfe; }
+  .price-box.customer { background: var(--green-light); border: 1.5px solid #86efac; }
+  .price-lbl { font-size: 10px; color: var(--gray-600); margin-bottom: 2px; }
+  .price-val { font-weight: 800; font-size: 18px; }
+  .price-val.blue { color: var(--blue); }
+  .price-val.green { color: var(--green); }
+  .margin-note { text-align: center; margin-top: 6px; color: var(--gray-400); font-size: 11px; }
+  .pool-count-box { background: var(--blue-light); border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 16px; text-align: center; }
+  .pool-count-num { font-weight: 800; font-size: 30px; color: var(--blue); }
+  .pool-count-lbl { color: var(--gray-600); font-size: 12px; margin-top: 2px; }
+  .btn-match {
+    background: linear-gradient(135deg, var(--blue-dark), var(--blue));
+    color: #fff; border: none; border-radius: 12px; padding: 16px;
+    font-weight: 700; font-size: 16px; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(26,86,232,0.35);
+    font-family: 'DM Sans', sans-serif; transition: opacity .2s;
+  }
+  .btn-match:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* RESULTS */
+  .results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .results-title { font-weight: 800; font-size: 18px; }
+  .btn-export { background: #fff; border: 1.5px solid var(--gray-200); border-radius: 10px; padding: 8px 18px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--gray-600); font-family: 'DM Sans', sans-serif; }
+  .result-card {
+    background: #fff; border: 2px solid var(--gray-200); border-radius: 16px;
+    padding: 24px; margin-bottom: 16px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .result-card.best { border-color: #fbbf24; box-shadow: 0 4px 24px rgba(251,191,36,0.18); }
+  .best-badge {
+    position: absolute; top: 0; right: 0; background: #fbbf24; color: #fff;
+    border-radius: 0 16px 0 12px; padding: 4px 16px; font-size: 11px; font-weight: 800;
+  }
+  .result-inner { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .result-left { flex: 1; min-width: 260px; }
+  .result-name { font-weight: 800; font-size: 18px; margin-bottom: 4px; }
+  .result-summary { color: var(--gray-600); font-size: 13px; margin-bottom: 12px; line-height: 1.5; }
+  .result-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .note-title { font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+  .note-title.green { color: var(--green); }
+  .note-title.red { color: var(--red); }
+  .note-item { font-size: 12px; color: var(--gray-600); margin-bottom: 3px; }
+  .result-right { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 180px; }
+  .score-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 2px solid; border-radius: 50px; padding: 6px 18px;
+    font-weight: 800; font-size: 17px;
+  }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 80px 20px; color: var(--gray-400); }
+  .empty .icon { font-size: 60px; margin-bottom: 16px; }
+  .empty h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+  .btn-goto { background: var(--blue); color: #fff; border: none; border-radius: 10px; padding: 12px 24px; cursor: pointer; font-weight: 600; font-size: 14px; margin-top: 16px; font-family: 'DM Sans', sans-serif; }
+
+  /* ANALYZING */
+  .analyzing { text-align: center; padding: 80px 20px; }
+  .spin { display: inline-block; font-size: 56px; animation: spin 2s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .analyzing h3 { font-size: 20px; font-weight: 700; color: var(--blue); margin: 16px 0 8px; }
+  .analyzing p { color: var(--gray-400); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; top: 20px; right: 20px; z-index: 9999;
+    border-radius: 12px; padding: 12px 22px; font-weight: 600; font-size: 14px;
+    box-shadow: var(--shadow-lg); transition: opacity .3s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .toast.success { background: var(--green-light); border: 1.5px solid #86efac; color: var(--green); }
+  .toast.error { background: var(--red-light); border: 1.5px solid #fca5a5; color: var(--red); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--gray-100); }
+  ::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 3px; }
+
+  /* SYNC PANEL */
+  .sync-panel { background: #fff; border: 1.5px solid var(--gray-200); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+  .sync-title { font-weight: 700; font-size: 15px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .sync-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .sync-section { padding: 14px; border-radius: 12px; border: 1.5px solid var(--gray-200); }
+  .sync-section h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  .sync-section.sheets { border-color: #34a853; background: #f0fdf4; }
+  .sync-section.json { border-color: #bfdbfe; background: var(--blue-light); }
+  .sync-input { width: 100%; padding: 8px 12px; border: 1.5px solid var(--gray-200); border-radius: 8px; font-size: 12px; font-family: 'DM Mono', monospace; outline: none; margin-bottom: 8px; }
+  .sync-input:focus { border-color: var(--blue); }
+  .btn-sheets { background: #34a853; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-right: 6px; margin-bottom: 6px; }
+  .btn-sheets.upload { background: #1a73e8; }
+  .btn-sheets.secondary { background: #fff; color: #34a853; border: 1.5px solid #34a853; }
+  .sync-status { font-size: 11px; margin-top: 6px; font-weight: 600; min-height: 16px; }
+  .sync-instructions { font-size: 11px; color: var(--gray-600); line-height: 1.6; margin-top: 8px; }
+  .sync-instructions a { color: var(--blue); }
+  .btn-json { background: var(--blue); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-right: 6px; margin-bottom: 6px; }
+  .btn-json.secondary { background: #fff; color: var(--blue); border: 1.5px solid var(--blue); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="header-title">🎯 CV Matching System</div>
+    <div class="header-sub">Kandidaten-Pool & Projekt-Matching</div>
+  </div>
+  <div class="header-right">
+    <div class="pill" id="pool-count-pill">👥 0 Kandidaten</div>
+  </div>
+</div>
+
+<!-- API KEY BAR -->
+<div class="api-bar" style="display:flex;align-items:center;gap:12px;padding:10px 32px;background:#fff;border-bottom:2px solid #e2e6f0;">
+  <label style="font-size:12px;font-weight:700;color:#5a6380;white-space:nowrap;">🔑 API Key:</label>
+  <input class="api-input" type="password" id="api-key-input" placeholder="sk-ant-api03-..." style="flex:1;" />
+  <button class="api-save" onclick="saveApiKey()">Speichern</button>
+  <span class="api-status" id="api-status"></span>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab(0)">📁 CV Pool <span class="tab-count" id="tab-count">0</span></button>
+  <button class="tab-btn" onclick="switchTab(1)">🎯 Projekt Matching</button>
+  <button class="tab-btn" onclick="switchTab(2)">📊 Ergebnisse <span id="result-count" style="display:none" class="tab-count">0</span></button>
+</div>
+
+<div class="main">
+
+  <!-- TAB 0: POOL -->
+  <div class="tab-pane active" id="tab-0">
+
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="upload-zone" ondragover="onDragOver(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)" onclick="document.getElementById('file-input').click()">
+      <div class="icon">📂</div>
+      <h3>Alle CVs hier ablegen oder klicken</h3>
+      <p>PDF & Word (.docx) — beliebig viele auf einmal, keine Limits</p>
+      <button class="btn-upload" onclick="event.stopPropagation();document.getElementById('file-input').click()">📁 Dateien auswählen</button>
+      <input type="file" id="file-input" multiple accept=".pdf,.doc,.docx" onchange="handleFileInput(this.files)" />
+    </div>
+
+    <!-- Progress Panel (hidden by default) -->
+    <div class="progress-panel" id="progress-panel" style="display:none;">
+      <div class="progress-header">
+        <div class="progress-title" id="progress-title">⚙️ Verarbeite CVs...</div>
+        <div class="progress-controls">
+          <button class="btn-pause" id="btn-pause" onclick="togglePause()">⏸ Pause</button>
+          <button class="btn-cancel" onclick="cancelUpload()">✕ Abbrechen</button>
+        </div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+      <div class="progress-stats">
+        <span class="stat-done" id="stat-done">✅ 0 verarbeitet</span>
+        <span class="stat-fail" id="stat-fail" style="display:none">❌ 0 Fehler</span>
+        <span class="stat-remain" id="stat-remain">📄 0 verbleibend</span>
+        <span class="stat-pct" id="stat-pct">0%</span>
+      </div>
+      <div class="file-list" id="file-list"></div>
+    </div>
+
+    <!-- SYNC PANEL -->
+    <div class="sync-panel">
+      <div class="sync-title">🔄 Pool synchronisieren — Team-Sharing</div>
+      <div class="sync-grid">
+
+        <!-- GOOGLE SHEETS -->
+        <div class="sync-section sheets">
+          <h4>📊 Google Sheets Sync (Live)</h4>
+          <input class="sync-input" id="sheets-url" placeholder="https://script.google.com/macros/s/..." />
+          <div>
+            <button class="btn-sheets" onclick="sheetsDownload()">⬇ Pool laden</button>
+            <button class="btn-sheets upload" onclick="sheetsUpload()">⬆ Pool hochladen</button>
+          </div>
+          <div class="sync-status" id="sheets-status"></div>
+          <div class="sync-instructions">
+            <b>Einmalige Einrichtung (5 Min):</b><br>
+            1. <a href="https://sheets.google.com" target="_blank">Neue Google Tabelle</a> erstellen<br>
+            2. Extras → Apps Script → Code einfügen:<br>
+            <span style="font-family:monospace;background:#e8f5e9;padding:2px 6px;border-radius:4px;font-size:10px;display:block;margin:4px 0;word-break:break-all">function doGet(){var s=SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();var d=s.getRange(1,1).getValue();return ContentService.createTextOutput(d||'[]').setMimeType(ContentService.MimeType.JSON);}function doPost(e){var s=SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();s.getRange(1,1).setValue(e.postData.contents);return ContentService.createTextOutput('ok');}</span>
+            3. Bereitstellen → Als Web-App → Jeder (anonym) → URL kopieren
+          </div>
+        </div>
+
+        <!-- JSON EXPORT/IMPORT -->
+        <div class="sync-section json">
+          <h4>📁 JSON Export / Import (Datei)</h4>
+          <p style="font-size:12px;color:var(--gray-600);margin-bottom:10px">Pool als Datei teilen — per E-Mail, WhatsApp, Dropbox, etc.</p>
+          <button class="btn-json" onclick="exportPool()">📥 Pool exportieren</button>
+          <button class="btn-json secondary" onclick="importPool()">📤 Pool importieren</button>
+          <input type="file" id="import-input" accept=".json" style="display:none" onchange="doImport(this)" />
+          <div style="font-size:11px;color:var(--gray-600);margin-top:10px;line-height:1.6">
+            <b>Workflow für 2-3 Personen:</b><br>
+            1. Person A lädt 300 CVs hoch → exportiert JSON<br>
+            2. Schickt JSON an Kollegen<br>
+            3. Kollege importiert → hat denselben Pool<br>
+            4. Nach Updates: erneut exportieren & teilen
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="pool-controls">
+      <input class="search-input" type="text" placeholder="🔍 Pool durchsuchen..." oninput="renderPool()" id="search-input" />
+      <button class="btn-danger" onclick="clearPool()">🗑 Pool leeren</button>
+      <button class="btn-secondary" onclick="resetPool()">🔄 Reset</button>
+    </div>
+    <div class="pool-meta" id="pool-meta">0 Kandidaten</div>
+    <div class="cv-grid" id="cv-grid"></div>
+  </div>
+
+  <!-- TAB 1: MATCHING -->
+  <div class="tab-pane" id="tab-1">
+    <div class="matching-grid">
+      <div>
+        <label class="project-label">📋 Projektbeschreibung / Anforderungen</label>
+        <textarea class="project-textarea" id="project-desc" placeholder="Beschreibe das Projekt, benötigte Technologien, Erfahrung, Sprachen...
+
+Beispiel:
+Wir suchen einen IT-Support-Spezialisten für ein 3-Monats-Projekt bei einem Automobilhersteller in Berlin.
+
+Anforderungen:
+- 1st/2nd Level Support
+- Windows 10/11, Active Directory
+- Deutsch B2 oder besser
+- Erfahrung mit Ticketsystemen (Jira/ServiceNow)
+- Sofort verfügbar"></textarea>
+      </div>
+      <div class="sidebar">
+        <div class="calc-card">
+          <div class="calc-title">💶 Preiskalkulation</div>
+          <div class="calc-row">
+            <label class="calc-label">🔧 Techniker Stundensatz (€)</label>
+            <div class="range-row">
+              <input type="range" min="30" max="250" value="80" oninput="updateRates()" id="tech-rate" />
+              <input type="number" class="num-input" value="80" oninput="syncRate(this)" id="tech-rate-num" />
+            </div>
+          </div>
+          <div class="calc-row">
+            <label class="calc-label">📈 Markup %</label>
+            <div class="range-row">
+              <input type="range" min="5" max="100" value="30" oninput="updateRates()" id="markup" />
+              <input type="number" class="num-input" value="30" oninput="syncMarkup(this)" id="markup-num" />
+            </div>
+          </div>
+          <div class="price-row">
+            <div class="price-box tech">
+              <div class="price-lbl">👤 Techniker</div>
+              <div class="price-val blue" id="tech-display">€80/h</div>
+            </div>
+            <div class="price-box customer">
+              <div class="price-lbl">🏢 Kunde</div>
+              <div class="price-val green" id="customer-display">€104/h</div>
+            </div>
+          </div>
+          <div class="margin-note" id="margin-note">Marge: €24/h (30%)</div>
+        </div>
+        <div class="pool-count-box">
+          <div class="pool-count-num" id="pool-count-match">0</div>
+          <div class="pool-count-lbl">Kandidaten im Pool</div>
+        </div>
+        <button class="btn-match" id="btn-match" onclick="runMatching()">🔍 Matching starten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: RESULTS -->
+  <div class="tab-pane" id="tab-2">
+    <div id="results-container">
+      <div class="empty">
+        <div class="icon">🔍</div>
+        <h3>Noch keine Analyse durchgeführt</h3>
+        <button class="btn-goto" onclick="switchTab(1)">→ Zum Matching</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast" style="display:none"></div>
+
+<script>
+// PDF.js setup
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// STATE
+let pool = [];
+let results = [];
+let uploadQueue = [];
+let uploadPaused = false;
+let uploadCancelled = false;
+let uploadStats = { done: 0, failed: 0, total: 0 };
+let apiKey = '';
+let activeTab = 0;
+
+const INITIAL_POOL = [
+  { id: 1, fileName: "Profil_JoshuaBrueck.pdf", name: "Joshua Brück", skills: ["VMware vSphere", "Office 365", "Azure AD", "Windows Server", "Linux", "FortiGate", "Veeam", "PowerShell", "Active Directory", "Docker"], experience: 10, summary: "IT-Berater & Systemadministrator mit 10+ Jahren Erfahrung. Spezialist für Microsoft-Infrastrukturen, VMware und Netzwerksicherheit." },
+  { id: 2, fileName: "CV_Uroosa_Ghani.pdf", name: "Uroosa Ghani", skills: ["UX/UI Design", "Figma", "Adobe XD", "HTML", "CSS", "JavaScript", "WordPress", "Python", "MySQL"], experience: 2, summary: "UX/UI Entwicklerin mit M.Sc. IT (laufend). Webentwicklung, Prototyping und usability-orientiertes Design." },
+  { id: 3, fileName: "Martins_Oni_CV.pdf", name: "Martins Adedeji Oni", skills: ["Cyber Security", "Splunk", "IBM QRadar", "CrowdStrike", "Penetration Testing", "Fortinet", "CompTIA Security+", "Kali Linux"], experience: 2, summary: "Cybersecurity-Spezialist mit CompTIA Security+/CySA+/PenTest+. SOC-Analyst und MERN-Stack Entwicklung." },
+  { id: 4, fileName: "MADUWUIHE_M_CV.pdf", name: "Monye Ada Maduwuihe", skills: ["Microsoft Office", "SQL", "Projektmanagement", "GPM", "Python", "Jira", "Datenvisualisierung"], experience: 8, summary: "IT-Consultant & Business Manager mit GPM-Zertifizierung. 1st/2nd Level Support und Datenanalyse bei Deutsche Bank." },
+  { id: 5, fileName: "Koch_Alexander_CV.pdf", name: "Alexander Koch", skills: ["1st Level Support", "2nd Level Support", "Microsoft Intune", "M365", "Active Directory", "MDM", "ServiceNow", "Jira"], experience: 3, summary: "IT-Support-Spezialist bei Cancom, Computacenter und Webinstore. MDM und M365-Fokus." },
+  { id: 6, fileName: "Erika_Santos_CV.pdf", name: "Erika Santos", skills: ["Microsoft 365", "Intune", "Okta", "Jamf Pro", "Azure AD", "PowerShell", "Power Automate", "Docker", "Python"], experience: 3, summary: "IT Support Engineer bei MOIA/VW Group – Device Management (macOS/Windows/iOS), Automation und Cloud." },
+  { id: 7, fileName: "CV_Traycho.pdf", name: "Traycho Nikolovski", skills: ["Windows Server 2022", "Active Directory", "M365", "Azure", "ITIL 4", "Exchange", "LAN/WAN", "AZ-104"], experience: 15, summary: "IT-Helpdesk-Administrator mit 15+ Jahren. Weiterbildung Cloudadministrator mit AZ-104 & M365." },
+  { id: 8, fileName: "Mostofi_Amin_CV.pdf", name: "Amin Mostofi", skills: ["AWS", "Terraform", "VMware ESXi", "Active Directory", "Azure AD", "Jenkins", "PowerShell", "Veeam", "Kubernetes EKS"], experience: 7, summary: "Hybrid Infrastructure Engineer – AWS, VMware, Windows Server. IaC, CI/CD, EKS bei IVU Traffic Technologies." },
+  { id: 9, fileName: "Christian_Bartsch_CV.pdf", name: "Christian-Martin Bartsch", skills: ["Microsoft Intune", "Azure/Entra", "ServiceNow", "ITIL 4", "Jira", "2nd Level Support", "Android MDM"], experience: 4, summary: "Service Desk 2nd Level – 45.000 Windows-Endgeräte bei Cancom. ITIL 4 zertifiziert, Teamleitungserfahrung." },
+  { id: 10, fileName: "Burkhardt_Loeh_CV.pdf", name: "Burckhard Loeh", skills: ["PHP", "Python", "KNX Smart Home", "IoT", "VMware", "MSSQL", "Linux", "SharePoint", "Windows Server"], experience: 35, summary: "Senior IT-Architekt & Programmierer mit 35+ Jahren in Smart-Home, IoT und IT-Infrastruktur." },
+  { id: 11, fileName: "Dimitri_Boger_CV.docx", name: "Dimitri Boger", skills: ["Windows Server", "Active Directory", "VMware", "Netzwerk", "IT-Support"], experience: 5, summary: "IT-Techniker mit Erfahrung in Systemadministration und Support." },
+  { id: 12, fileName: "CV_Bassam_Jamali.pdf", name: "Bassam Jamali", skills: ["IT-Support", "Windows", "macOS", "Linux", "TCP/IP", "VPN", "Jira", "Zendesk", "HubSpot", "WordPress"], experience: 6, summary: "IT-Support & Operations-Spezialist. Helpdesk, CRM-Workflow-Automatisierung, Web-Support. Mehrsprachig DE/EN/AR." },
+  { id: 13, fileName: "CV_Masoomzadeh_v1.pdf", name: "Mahdi Masoomzadeh (v1)", skills: ["1st Level Support", "Windows", "Microsoft Office", "Ticketsystem", "Hardware-Support"], experience: 3, summary: "IT-Support-Mitarbeiter mit 1st Level Support-Erfahrung. Aktuell in Deutschland, Deutsch B1." },
+  { id: 14, fileName: "CV_Navid_Sayahiyan.pdf", name: "Navid Sayahiyan Dehkordi", skills: ["IT-Support", "Active Directory", "Windows", "macOS", "CompTIA A+", "CompTIA Network+", "MCSA", "Azure Fundamentals", "ServiceNow"], experience: 10, summary: "IT-Support-Techniker mit 10 Jahren Erfahrung. M.Sc. Data Analytics Berlin. CompTIA A+/Network+/MCSA zertifiziert." },
+  { id: 15, fileName: "CV_Pajam_Montakhab.pdf", name: "Pajam Montakhab", skills: ["1st Level Support", "2nd Level Support", "Windows 10/11", "MDM iOS", "Cisco VPN", "Active Directory", "Rollout-Projekte"], experience: 5, summary: "IT-Support/Rollout-Spezialist bei Opel (400 User), Volkswagen und Lufthansa. MDM iOS und Cisco." },
+  { id: 16, fileName: "CV_Aneeq_Aslam.pdf", name: "Aneeq Aslam", skills: ["1st/2nd/3rd Level Support", "Windows", "macOS", "Linux", "Azure Portal", "Intune", "JAMF", "Active Directory", "M365", "CompTIA A+"], experience: 4, summary: "IT Support Administrator bei Chal-Tec, Media.Monks, Door2Door Berlin. CompTIA A+/Network+ zertifiziert." },
+  { id: 17, fileName: "CV_Marko_Kostic.pdf", name: "Marko Kostic", skills: ["Linux", "Python", "M365", "Active Directory", "Entra ID", "PowerAutomate", "PowerShell", "PowerBI", "LPIC-1"], experience: 1, summary: "Fachinformatiker Daten- und Prozessanalyse (2024-2025). M365, Linux, Python, PowerBI. LPIC-1 zertifiziert." },
+  { id: 18, fileName: "CV_Mahdi_Masoomzadeh_v2.pdf", name: "Mahdi Masoomzadeh (v2)", skills: ["IT-Support", "Windows Server", "Active Directory", "SQL Server", "Python", "C#", "TCP/IP", "DHCP", "DNS"], experience: 7, summary: "IT-Support Spezialist mit 7 Jahren inkl. Windows-Server, SQL-Server, Backup-Systeme. Deutsch B2." },
+  { id: 19, fileName: "CV_Muhammad_Umair.pdf", name: "Muhammad Umair Ahsan", skills: ["Microsoft 365", "Azure AD", "Intune", "JAMF Pro", "VMware vSphere", "Palo Alto Firewall", "Power BI", "CCNA", "ITIL 4"], experience: 10, summary: "IT Professional mit 10+ Jahren. Global Admin M365/Intune/JAMF. CCNA, ITIL4, JAMF Pro zertifiziert." },
+  { id: 20, fileName: "CV_Shaheem_Marakkar.pdf", name: "Shaheem Marakkar", skills: ["Windows Server", "Active Directory", "Azure AD", "M365", "Fortinet", "Cisco", "Veeam", "CrowdStrike", "Intune", "ITIL v4", "CEH", "MCSE"], experience: 15, summary: "IT Specialist/Sysadmin mit 15+ Jahren (Dubai). L1-L3 Support, 1000+ Endpoints. ITIL v4, CEH, MCSE." },
+  { id: 21, fileName: "CV_Saeid_Nazari.pdf", name: "Saeid Nazari", skills: ["Netzwerkadministration", "MCSE", "CCNA", "AWS", "Cloud", "IT-Support", "Hardware"], experience: 13, summary: "IT-Techniker & Netzwerkexperte mit MCSE/CCNA. 13 Jahre Erfahrung. Master IT HTW Berlin." },
+  { id: 22, fileName: "CV_Mohamed_Amer.pdf", name: "Mohamed Amer", skills: ["Windows Server", "Active Directory", "Linux", "Bash Scripting", "TCP/IP", "CCNA", "CCNP", "Python", "VMware"], experience: 2, summary: "Junior System Administrator (B.Sc. Networking, German University Cairo). CCNA/CCNP, Bash-Automation." },
+  { id: 23, fileName: "CV_Rahmat_Jafari.pdf", name: "Rahmatullah Jafari", skills: ["Cisco CCNP Enterprise", "Cisco CCNP Security", "CCNA", "VPN", "Cisco ASA/FTD/ISE", "OSPF", "BGP", "VLAN", "Wireshark"], experience: 7, summary: "Netzwerkadministrator mit CCNP Enterprise & Security. Spezialist für komplexe Cisco-Netzwerke und VPN." },
+  { id: 24, fileName: "CV_Maximilian_Farhadian.pdf", name: "Maximilian Farhadian", skills: ["Windows Server 2019/2022", "Active Directory", "M365", "Zabbix", "VMware vSphere", "PowerShell", "Bash", "MySQL", "Intune"], experience: 2, summary: "Fachinformatiker Systemintegration (IHK, laufend). Backup-Strategie, Zabbix-Monitoring, AD, M365. Deutsch C1." },
+  { id: 25, fileName: "CV_Navid_dehkordi.pdf", name: "Navid Dehkordi", skills: ["1st Level Support", "2nd Level Support", "Windows 10/11", "macOS", "Active Directory", "CompTIA A+", "LAN/WLAN", "Jira", "ServiceNow"], experience: 10, summary: "IT-Support-Techniker mit 10 Jahren (Hypermi, Persian Beton, Inditex Berlin). Wissensdatenbank & Ticket-Optimierung." },
+  { id: 26, fileName: "CV_Rohan_Behera.pdf", name: "Rohan Behera", skills: ["Python", "Java", "AWS EC2/S3/IAM/Lambda", "Windows", "Linux", "MongoDB", "MS SQL Server", "Microsoft Office", "HTML"], experience: 1, summary: "CS-Master IUBH Berlin (2,3). AWS-Kenntnisse, Python/SQL, IT-Support-Grundlagen. Sucht Junior IT/Sysadmin-Rolle." },
+];
+
+// INIT
+window.onload = () => {
+  const savedKey = localStorage.getItem('cv_api_key');
+  if (savedKey) { apiKey = savedKey; document.getElementById('api-key-input').value = savedKey; updateApiStatus(true); }
+  const savedPool = localStorage.getItem('cv_pool_v5');
+  if (savedPool) { try { pool = JSON.parse(savedPool); } catch { pool = [...INITIAL_POOL]; } }
+  else { pool = [...INITIAL_POOL]; savePool(); }
+  const savedResults = localStorage.getItem('cv_results_v5');
+  if (savedResults) { try { results = JSON.parse(savedResults); } catch {} }
+  const savedSheetsUrl = localStorage.getItem('cv_sheets_url');
+  if (savedSheetsUrl) document.getElementById('sheets-url').value = savedSheetsUrl;
+  renderPool(); updateCounts(); updateRates();
+  if (results.length > 0) renderResults();
+};
+
+function saveApiKey() {
+  apiKey = document.getElementById('api-key-input').value.trim();
+  if (!apiKey) return showToast('Bitte API Key eingeben', 'error');
+  localStorage.setItem('cv_api_key', apiKey);
+  updateApiStatus(true);
+  showToast('✅ API Key gespeichert!');
+}
+
+function updateApiStatus(ok) {
+  const el = document.getElementById('api-status');
+  el.textContent = ok ? '✅ Gespeichert' : '❌ Nicht gesetzt';
+  el.style.color = ok ? 'var(--green)' : 'var(--red)';
+}
+
+function savePool() { localStorage.setItem('cv_pool_v5', JSON.stringify(pool)); }
+function saveResults() { localStorage.setItem('cv_results_v5', JSON.stringify(results)); }
+
+function switchTab(i) {
+  activeTab = i;
+  document.querySelectorAll('.tab-pane').forEach((p, idx) => p.classList.toggle('active', idx === i));
+  document.querySelectorAll('.tab-btn').forEach((b, idx) => b.classList.toggle('active', idx === i));
+}
+
+function updateCounts() {
+  document.getElementById('pool-count-pill').textContent = `👥 ${pool.length} Kandidaten`;
+  document.getElementById('tab-count').textContent = pool.length;
+  document.getElementById('pool-count-match').textContent = pool.length;
+  const rc = document.getElementById('result-count');
+  rc.style.display = results.length > 0 ? 'inline' : 'none';
+  rc.textContent = results.length;
+}
+
+// DRAG & DROP
+function onDragOver(e) { e.preventDefault(); document.getElementById('upload-zone').classList.add('dragover'); }
+function onDragLeave() { document.getElementById('upload-zone').classList.remove('dragover'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('dragover');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf' || f.name.match(/\.docx?$/i));
+  if (files.length) startUpload(files);
+  else showToast('Keine PDF/DOCX Dateien gefunden', 'error');
+}
+function handleFileInput(fileList) {
+  const files = Array.from(fileList).filter(f => f.type === 'application/pdf' || f.name.match(/\.docx?$/i));
+  if (files.length) startUpload(files);
+}
+
+// PDF TEXT EXTRACTION (no API needed for reading)
+async function extractTextFromPDF(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: e.target.result }).promise;
+        let text = '';
+        for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          text += content.items.map(item => item.str).join(' ') + '\n';
+        }
+        resolve(text);
+      } catch { resolve(''); }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function extractTextFromDocx(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target.result || '');
+    reader.onerror = () => resolve('');
+    reader.readAsText(file);
+  });
+}
+
+// EXTRACT CV INFO via Claude API
+async function extractCVInfo(file) {
+  if (!apiKey) return { ok: false, error: 'Kein API Key' };
+  try {
+    let text = '';
+    if (file.type === 'application/pdf') text = await extractTextFromPDF(file);
+    else text = await extractTextFromDocx(file);
+
+    const prompt = `Extract CV information from this text. Return ONLY valid JSON, no markdown, no explanation:
+{"name":"Full Name","skills":["skill1","skill2","skill3"],"experience":5,"summary":"2 sentence professional summary"}
+
+CV TEXT:
+${text.substring(0, 3000)}`;
+
+    const resp = await fetch('/api/claude', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Api-Key': apiKey,  },
+      body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 600, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await resp.json();
+    if (data.error) return { ok: false, error: data.error.message };
+    const raw = data.content?.map(c => c.text || '').join('') || '{}';
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    return { ok: true, data: parsed };
+  } catch (err) { return { ok: false, error: err.message }; }
+}
+
+// UPLOAD PIPELINE
+async function startUpload(files) {
+  if (!apiKey) { showToast('Bitte zuerst API Key eingeben!', 'error'); return; }
+  uploadCancelled = false; uploadPaused = false;
+  uploadStats = { done: 0, failed: 0, total: files.length };
+  uploadQueue = files.map(f => ({ file: f, name: f.name, status: 'pending' }));
+
+  document.getElementById('upload-zone').style.display = 'none';
+  document.getElementById('progress-panel').style.display = 'block';
+  updateProgressUI();
+
+  for (let i = 0; i < files.length; i++) {
+    if (uploadCancelled) break;
+    while (uploadPaused) { await sleep(300); }
+    if (uploadCancelled) break;
+
+    uploadQueue[i].status = 'processing';
+    renderFileList(i);
+
+    const result = await extractCVInfo(files[i]);
+
+    if (result.ok && result.data?.name) {
+      const entry = {
+        id: Date.now() + i,
+        fileName: files[i].name,
+        name: result.data.name,
+        skills: result.data.skills || [],
+        experience: result.data.experience || 0,
+        summary: result.data.summary || ''
+      };
+      pool.push(entry);
+      savePool();
+      uploadStats.done++;
+      uploadQueue[i].status = 'done';
+    } else {
+      uploadStats.failed++;
+      uploadQueue[i].status = 'error';
+      uploadQueue[i].error = result.error;
+    }
+
+    updateProgressUI();
+    renderFileList(i);
+    renderPool();
+    updateCounts();
+    await sleep(150); // rate limit protection
+  }
+
+  if (!uploadCancelled) {
+    document.getElementById('progress-title').textContent = `✅ Upload abgeschlossen!`;
+    showToast(`${uploadStats.done} CVs verarbeitet${uploadStats.failed > 0 ? `, ${uploadStats.failed} fehlgeschlagen` : ''}!`);
+    setTimeout(() => {
+      document.getElementById('progress-panel').style.display = 'none';
+      document.getElementById('upload-zone').style.display = 'block';
+    }, 3000);
+  }
+}
+
+function updateProgressUI() {
+  const total = uploadStats.total;
+  const done = uploadStats.done + uploadStats.failed;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('stat-done').textContent = `✅ ${uploadStats.done} verarbeitet`;
+  const failEl = document.getElementById('stat-fail');
+  failEl.style.display = uploadStats.failed > 0 ? 'inline' : 'none';
+  failEl.textContent = `❌ ${uploadStats.failed} Fehler`;
+  document.getElementById('stat-remain').textContent = `📄 ${total - done} verbleibend`;
+  document.getElementById('stat-pct').textContent = pct + '%';
+}
+
+function renderFileList(currentIdx) {
+  const list = document.getElementById('file-list');
+  const start = Math.max(0, currentIdx - 5);
+  list.innerHTML = uploadQueue.slice(start, currentIdx + 3).map(item => `
+    <div class="file-item ${item.status}">
+      <span>${item.status === 'done' ? '✅' : item.status === 'error' ? '❌' : item.status === 'processing' ? '⚙️' : '⏳'}</span>
+      <span class="file-name">${item.name}</span>
+      ${item.status === 'processing' ? '<span style="font-size:11px;color:var(--blue);font-weight:600">läuft...</span>' : ''}
+      ${item.error ? `<span style="font-size:10px;color:var(--red)">${item.error}</span>` : ''}
+    </div>
+  `).join('');
+}
+
+function togglePause() {
+  uploadPaused = !uploadPaused;
+  const btn = document.getElementById('btn-pause');
+  btn.textContent = uploadPaused ? '▶ Weiter' : '⏸ Pause';
+  document.getElementById('progress-title').textContent = uploadPaused ? '⏸ Upload pausiert' : '⚙️ Verarbeite CVs...';
+}
+
+function cancelUpload() {
+  uploadCancelled = true; uploadPaused = false;
+  document.getElementById('progress-panel').style.display = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+  showToast('Upload abgebrochen', 'error');
+}
+
+// POOL RENDER
+function renderPool() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtered = pool.filter(c =>
+    c.name.toLowerCase().includes(q) ||
+    (c.skills || []).some(s => s.toLowerCase().includes(q)) ||
+    (c.summary || '').toLowerCase().includes(q)
+  );
+  document.getElementById('pool-meta').textContent = `📋 ${filtered.length} von ${pool.length} Kandidaten`;
+  document.getElementById('cv-grid').innerHTML = filtered.map(cv => `
+    <div class="cv-card">
+      <div class="cv-card-header">
+        <div>
+          <div class="cv-name">👤 ${cv.name}</div>
+          <div class="cv-file">${cv.fileName}</div>
+        </div>
+        <button class="btn-remove" onclick="removeCandidate(${cv.id})">✕</button>
+      </div>
+      <div class="cv-summary">${cv.summary || ''}</div>
+      <div class="skill-tags">
+        ${(cv.skills || []).slice(0, 5).map(s => `<span class="skill-tag">${s}</span>`).join('')}
+        ${(cv.skills || []).length > 5 ? `<span class="skill-more">+${cv.skills.length - 5}</span>` : ''}
+      </div>
+      <div class="cv-exp">🕐 ${cv.experience} J.</div>
+    </div>
+  `).join('');
+}
+
+function removeCandidate(id) { pool = pool.filter(c => c.id !== id); savePool(); renderPool(); updateCounts(); }
+
+function clearPool() {
+  if (!confirm('Pool wirklich leeren?')) return;
+  pool = []; savePool(); renderPool(); updateCounts();
+  showToast('Pool geleert');
+}
+
+function resetPool() {
+  if (!confirm('Pool auf die 26 vorhandenen Kandidaten zurücksetzen?')) return;
+  pool = [...INITIAL_POOL]; savePool(); renderPool(); updateCounts();
+  showToast('Pool zurückgesetzt!');
+}
+
+function exportPool() {
+  const blob = new Blob([JSON.stringify(pool, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cv_pool.json'; a.click();
+  showToast('Pool exportiert!');
+}
+
+function importPool() { document.getElementById('import-input').click(); }
+function doImport(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (Array.isArray(imported)) {
+        pool = [...pool, ...imported.filter(c => c.name)];
+        savePool(); renderPool(); updateCounts();
+        showToast(`${imported.length} Kandidaten importiert!`);
+      }
+    } catch { showToast('Ungültige JSON-Datei', 'error'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// PRICING
+function updateRates() {
+  const rate = Number(document.getElementById('tech-rate').value);
+  const markup = Number(document.getElementById('markup').value);
+  document.getElementById('tech-rate-num').value = rate;
+  document.getElementById('markup-num').value = markup;
+  const customer = Math.round(rate * (1 + markup / 100));
+  document.getElementById('tech-display').textContent = `€${rate}/h`;
+  document.getElementById('customer-display').textContent = `€${customer}/h`;
+  document.getElementById('margin-note').textContent = `Marge: €${customer - rate}/h (${markup}%)`;
+}
+function syncRate(el) { document.getElementById('tech-rate').value = el.value; updateRates(); }
+function syncMarkup(el) { document.getElementById('markup').value = el.value; updateRates(); }
+
+// MATCHING
+async function runMatching() {
+  if (!apiKey) return showToast('Bitte zuerst API Key eingeben!', 'error');
+  if (!pool.length) return showToast('Kein CV-Pool vorhanden', 'error');
+  const project = document.getElementById('project-desc').value.trim();
+  if (!project) return showToast('Bitte Projektbeschreibung eingeben', 'error');
+
+  switchTab(2);
+  document.getElementById('results-container').innerHTML = `
+    <div class="analyzing">
+      <span class="spin">⚙️</span>
+      <h3>Analysiere...</h3>
+      <p>Claude AI analysiert ${pool.length} Kandidaten...</p>
+    </div>`;
+
+  const techRate = Number(document.getElementById('tech-rate').value);
+  const markup = Number(document.getElementById('markup').value);
+  const customerRate = Math.round(techRate * (1 + markup / 100));
+
+  try {
+    const poolSummary = pool.map((c, i) =>
+      `[${i}] ${c.name} | ${(c.skills || []).slice(0, 6).join(', ')} | ${c.experience}y | ${c.summary}`
+    ).join('\n');
+
+    const resp = await fetch('/api/claude', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Api-Key': apiKey,  },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1500,
+        messages: [{
+          role: 'user',
+          content: `You are a technical recruiter. Find the top 5 best matching candidates for this project.\n\nPROJECT:\n${project}\n\nCANDIDATES (${pool.length} total):\n${poolSummary.substring(0, 10000)}\n\nReturn ONLY a JSON array, no markdown:\n[{"index":0,"score":85,"highlights":["reason1","reason2"],"gaps":["gap1"]}]`
+        }]
+      })
+    });
+
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    const raw = data.content?.map(c => c.text || '').join('') || '[]';
+    const matches = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+    results = matches
+      .filter(m => pool[m.index])
+      .map(m => ({ ...pool[m.index], score: m.score, highlights: m.highlights || [], gaps: m.gaps || [], techRate, customerRate, markup }))
+      .sort((a, b) => b.score - a.score);
+
+    saveResults(); updateCounts(); renderResults();
+  } catch (e) {
+    document.getElementById('results-container').innerHTML = `<div class="empty"><div class="icon">❌</div><h3>Fehler: ${e.message}</h3></div>`;
+  }
+}
+
+function renderResults() {
+  if (!results.length) return;
+  const scoreColor = s => s >= 80 ? '#0f9b6e' : s >= 60 ? '#e07b00' : s >= 40 ? '#ea580c' : '#e03030';
+  const scoreBg = s => s >= 80 ? '#e6f7f2' : s >= 60 ? '#fff3e0' : s >= 40 ? '#fff7ed' : '#fdeaea';
+  const icon = s => s >= 80 ? '🟢' : s >= 60 ? '🟡' : s >= 40 ? '🟠' : '🔴';
+
+  document.getElementById('results-container').innerHTML = `
+    <div class="results-header">
+      <div class="results-title">🏆 Top ${results.length} Matches</div>
+      <button class="btn-export" onclick="exportResults()">📥 Export CSV</button>
+    </div>
+    ${results.map((r, i) => `
+      <div class="result-card ${i === 0 ? 'best' : ''}">
+        ${i === 0 ? '<div class="best-badge">🥇 BEST MATCH</div>' : ''}
+        <div class="result-inner">
+          <div class="result-left">
+            <div class="result-name">👤 ${r.name}</div>
+            <div class="result-summary">${r.summary}</div>
+            <div class="skill-tags">${(r.skills || []).slice(0, 8).map(s => `<span class="skill-tag">${s}</span>`).join('')}</div>
+            <div class="result-notes">
+              ${r.highlights?.length ? `<div><div class="note-title green">✅ Highlights</div>${r.highlights.map(h => `<div class="note-item">• ${h}</div>`).join('')}</div>` : ''}
+              ${r.gaps?.length ? `<div><div class="note-title red">⚠️ Gaps</div>${r.gaps.map(g => `<div class="note-item">• ${g}</div>`).join('')}</div>` : ''}
+            </div>
+          </div>
+          <div class="result-right">
+            <div class="score-badge" style="color:${scoreColor(r.score)};background:${scoreBg(r.score)};border-color:${scoreColor(r.score)}">${icon(r.score)} ${r.score}%</div>
+            <div class="price-box tech" style="text-align:center;min-width:120px">
+              <div class="price-lbl">👤 Techniker</div>
+              <div class="price-val blue">€${r.techRate}/h</div>
+            </div>
+            <div class="price-box customer" style="text-align:center;min-width:120px">
+              <div class="price-lbl">🏢 Kunde</div>
+              <div class="price-val green">€${r.customerRate}/h</div>
+            </div>
+            <div style="font-size:11px;color:var(--gray-400);text-align:right">Marge: €${r.customerRate - r.techRate}/h<br>🕐 ${r.experience} J.</div>
+          </div>
+        </div>
+      </div>
+    `).join('')}`;
+}
+
+function exportResults() {
+  const csv = [
+    'Name;Score;Skills;Erfahrung;Techniker €/h;Kunde €/h;Markup%;Highlights;Gaps',
+    ...results.map(r => [
+      r.name, r.score + '%', `"${(r.skills||[]).join(',')}"`,
+      r.experience + 'y', r.techRate, r.customerRate, r.markup + '%',
+      `"${(r.highlights||[]).join(' | ')}"`, `"${(r.gaps||[]).join(' | ')}"`
+    ].join(';'))
+  ].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = 'matching_results.csv'; a.click();
+}
+
+// GOOGLE SHEETS SYNC
+function getSheetsUrl() {
+  const url = document.getElementById('sheets-url').value.trim();
+  if (!url) { showToast('Bitte Google Sheets URL eingeben', 'error'); return null; }
+  localStorage.setItem('cv_sheets_url', url);
+  return url;
+}
+
+async function sheetsDownload() {
+  const url = getSheetsUrl(); if (!url) return;
+  const status = document.getElementById('sheets-status');
+  status.textContent = '⏳ Lade Pool aus Google Sheets...'; status.style.color = 'var(--blue)';
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const text = await resp.text();
+    const data = JSON.parse(text);
+    if (!Array.isArray(data)) throw new Error('Ungültiges Format');
+    const newEntries = data.filter(c => c.name && !pool.find(p => p.name === c.name));
+    pool = [...pool, ...newEntries];
+    savePool(); renderPool(); updateCounts();
+    status.textContent = `✅ ${newEntries.length} neue Kandidaten geladen (${data.length} gesamt)`; status.style.color = 'var(--green)';
+    showToast(`✅ ${newEntries.length} neue Kandidaten aus Google Sheets!`);
+  } catch (e) {
+    status.textContent = '❌ Fehler: ' + e.message; status.style.color = 'var(--red)';
+    showToast('Google Sheets Fehler: ' + e.message, 'error');
+  }
+}
+
+async function sheetsUpload() {
+  const url = getSheetsUrl(); if (!url) return;
+  const status = document.getElementById('sheets-status');
+  status.textContent = '⏳ Lade Pool hoch...'; status.style.color = 'var(--blue)';
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify(pool),
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const text = await resp.text();
+    if (text === 'ok') {
+      status.textContent = `✅ ${pool.length} Kandidaten hochgeladen!`; status.style.color = 'var(--green)';
+      showToast(`✅ Pool mit ${pool.length} Kandidaten hochgeladen!`);
+    } else throw new Error(text);
+  } catch (e) {
+    status.textContent = '❌ Fehler: ' + e.message; status.style.color = 'var(--red)';
+    showToast('Upload Fehler: ' + e.message, 'error');
+  }
+}
+
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type}`; t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 4000);
+}
+</script>
+</body>
+</html>
